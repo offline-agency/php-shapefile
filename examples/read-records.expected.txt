@@ -1,0 +1,5 @@
+4 records, Point
+1 POINT(12.4924 41.8902) "Città"
+2 POINT(9.19 45.4642) ""
+3 POINT(8.5417 47.3769) "Zürich"
+4 POINT(-3.7038 40.4168) "Señor Ñandú €"

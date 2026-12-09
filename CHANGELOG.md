@@ -5,6 +5,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 
+## v4.0.0 - Unreleased (Offline Agency fork)
+First release of `offline-agency/php-shapefile`, forked from `gasparesganga/php-shapefile` v3.4.1.
+See [docs/MIGRATION.md](docs/MIGRATION.md) and [docs/FORK.md](docs/FORK.md).
+
+### Changed
+- **Breaking:** package renamed to `offline-agency/php-shapefile`, conflicting with `gasparesganga/php-shapefile`
+- **Breaking:** PHP `^8.4` required (tested on 8.4, 8.5 and 8.6)
+- **Breaking:** with `OPTION_SUPPRESS_M`, Z shapes are written without the optional M part (D15)
+- **Breaking:** logical fields written with `''` store NULL instead of true (D16)
+- **Breaking:** blank logical fields are read as `null` instead of `true` (D18)
+- Numeric fields filled with `*` (NULL in GDAL/shapelib) are read as `null` (D8)
+- Truncated or corrupted SHP, SHX and DBF files raise `ERR_FILE_READING` instead of PHP errors (D5, D6, D7)
+- Invalid WKT and GeoJSON input raise `ShapefileException` instead of PHP errors (D3, D10)
+- Numeric overflow raises `ERR_INPUT_NUMERIC_VALUE_OVERFLOW` instead of a PHP warning (D4)
+- Date fields accept `DateTimeInterface` values
+- The `VERSION` file was removed: versions come from Git tags
+
+### Fixed
+- Implicitly nullable parameter deprecations on PHP 8.4+ (D1)
+- `Geometry::getData()` throwing for fields whose value is NULL (D2)
+- UTF-8 text truncated in the middle of a character (D9)
+- Memo values: characters spanning two DBT blocks (D11), single terminators (D12), empty memos (D17)
+- Z records without the optional M part, as written by GDAL, could not be read (D13)
+- Empty layers written with a zero file length in the SHP and SHX headers (D14)
+
+
 ## v3.4.1 - 2023-08-29
 ### Fixed
 - `ShapefileReader::rewind()` pointer reset
