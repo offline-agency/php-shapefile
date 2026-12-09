@@ -1,0 +1,222 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Every job only reads the repository, except "release" (contents: write) and the
+# coverage report deployment (pages: write, id-token: write).
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # GDAL 3.13.3 "Iowa City" (ubuntu-small-3.13.3), pinned by digest. Test-only dependency.
+  GDAL_IMAGE: ghcr.io/osgeo/gdal@sha256:64250faf833c06d4b21afce4c27190039ba7ab58d70f0eebc87cf77d929c0b40
+  GDAL_DOCKER_CONTAINER: php-shapefile-gdal
+
+jobs:
+  quality:
+    name: Composer, Pint and PHPStan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: iconv
+          coverage: none
+          tools: composer:v2
+      - name: Validate composer.json
+        run: composer validate --strict
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+      - name: Audit dependencies
+        run: composer audit
+      - name: Check PSR-4 autoloading
+        run: composer dump-autoload --optimize --strict-psr
+      - name: Check code style
+        run: vendor/bin/pint --test
+      - name: Static analysis (PHPStan level 10)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+  tests:
+    name: Tests (PHP ${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5', '8.6']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: iconv
+          coverage: none
+          ini-values: zend.assertions=1
+          tools: composer:v2
+      - name: Record the PHP version
+        run: php -v
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+      - name: Start GDAL
+        run: tests/bin/gdal-container.sh start
+      - name: Run Pest in parallel
+        run: vendor/bin/pest --parallel
+
+  coverage:
+    name: Coverage (100% of src/)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: iconv
+          coverage: pcov
+          # setup-php installs the production php.ini (zend.assertions=-1), which compiles
+          # assert() out: tests and coverage must run with assertions enabled.
+          ini-values: zend.assertions=1, pcov.directory=src
+          tools: composer:v2
+      - name: Record PHP and the coverage driver
+        run: php -v && php -r 'echo "pcov ", phpversion("pcov"), PHP_EOL;'
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+      - name: Start GDAL
+        run: tests/bin/gdal-container.sh start
+      - name: Run the full suite in parallel with coverage
+        run: >-
+          vendor/bin/pest --parallel --coverage --min=100
+          --coverage-clover=build/coverage.xml
+          --coverage-html=build/site/coverage
+      - name: Require every statement to be covered (Clover project totals)
+        run: php tests/bin/check-coverage.php build/coverage.xml --badge=build/site/coverage/badge.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish the coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: |
+            build/coverage.xml
+            build/site
+          if-no-files-found: error
+
+  examples:
+    name: README examples in a clean consumer (PHP ${{ matrix.php }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5', '8.6']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: iconv
+          coverage: none
+          ini-values: zend.assertions=1
+          tools: composer:v2
+      - name: Install the package in a new Composer project and run the examples
+        run: tests/bin/run-examples.sh "$RUNNER_TEMP/consumer"
+
+  benchmark:
+    name: Read benchmark
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: iconv
+          coverage: none
+          tools: composer:v2
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist --no-dev
+      - name: Iterate 10,000 and 100,000 records
+        run: php tests/Benchmark/run.php 10000 100000 | tee -a "$GITHUB_STEP_SUMMARY"
+
+  coverage-report:
+    name: Deploy the coverage report
+    needs: [coverage]
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}coverage/
+    concurrency:
+      group: coverage-report
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage
+          path: build
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build/site
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  release:
+    name: Release
+    needs: [quality, tests, coverage, examples, benchmark]
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: conventional-release-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      # Offline Agency versions start at v1.0.0, created once by hand (docs/RELEASE-POLICY.md).
+      # Until a v1.0.0 or later tag exists the action is not run: from no tags at all it
+      # would publish v0.1.0. Upstream tags (v3.4.1 and older) are never pushed here.
+      - name: Wait for the manual v1.0.0 tag
+        id: bootstrap
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tags=$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/v" --paginate --jq '.[].ref')
+          if grep -Eq '^refs/tags/v[1-9][0-9]*\.[0-9]+\.[0-9]+$' <<< "$tags"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            message="No v1.0.0 or later tag yet: create the first release v1.0.0 by hand (docs/RELEASE-POLICY.md)."
+            echo "::notice::${message}"
+            printf '### Conventional release\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - id: release
+        if: steps.bootstrap.outputs.ready == 'true'
+        # offline-agency/conventional-release-action v1.0.0
+        uses: offline-agency/conventional-release-action@ec74df5287edba2bd42e4a1f058948db4168bc2d # v1.0.0
+      - name: Report the outcome
+        if: steps.bootstrap.outputs.ready == 'true'
+        env:
+          RESULT: ${{ steps.release.outputs.result }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: echo "Release result - ${RESULT} ${TAG}"

@@ -1,0 +1,58 @@
+{
+    "gdal": "GDAL 3.13.3 \"Iowa City\", released 2026/08/13",
+    "image": "ghcr.io/osgeo/gdal@sha256:64250faf833c06d4b21afce4c27190039ba7ab58d70f0eebc87cf77d929c0b40",
+    "layers": {
+        "deleted": {
+            "source": "gdal/points_utf8 with FID 1 deleted (AUTO_REPACK=NO)",
+            "warnings": ""
+        },
+        "empty": {
+            "source": "sources/polygons.csv",
+            "warnings": ""
+        },
+        "lines": {
+            "source": "sources/lines.csv",
+            "warnings": ""
+        },
+        "linezm": {
+            "source": "sources/linezm.csv",
+            "warnings": ""
+        },
+        "multipoints": {
+            "source": "sources/multipoints.csv",
+            "warnings": ""
+        },
+        "pointm": {
+            "source": "sources/pointm.csv",
+            "warnings": ""
+        },
+        "points_cp1252": {
+            "source": "sources/points.csv",
+            "warnings": ""
+        },
+        "points_latin1": {
+            "source": "sources/points.csv",
+            "warnings": "Warning 1: One or several characters couldn't be converted correctly from UTF-8 to ISO-8859-1.  This warning will not be emitted anymore."
+        },
+        "points_utf8": {
+            "source": "sources/points.csv",
+            "warnings": ""
+        },
+        "pointz": {
+            "source": "sources/pointz.csv",
+            "warnings": ""
+        },
+        "polygons": {
+            "source": "sources/polygons.csv",
+            "warnings": ""
+        },
+        "polygonz": {
+            "source": "sources/polygonz.csv",
+            "warnings": ""
+        },
+        "utm": {
+            "source": "sources/utm.csv",
+            "warnings": ""
+        }
+    }
+}

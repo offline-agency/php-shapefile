@@ -1,0 +1,14 @@
+# Keep distribution archives (Composer dist installs) to the library, docs and examples.
+/.github            export-ignore
+/.gitattributes     export-ignore
+/.gitignore         export-ignore
+/build              export-ignore
+/phpstan.neon       export-ignore
+/phpunit.xml        export-ignore
+/pint.json          export-ignore
+/tests              export-ignore
+
+# Binary test and example fixtures
+*.shp binary
+*.shx binary
+*.dbf binary

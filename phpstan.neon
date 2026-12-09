@@ -1,0 +1,7 @@
+parameters:
+    level: 10
+    paths:
+        - src
+    # Public and protected signatures keep the upstream untyped declarations (PHPDoc types only)
+    # so that existing subclasses stay compatible; runtime guards on those inputs are intentional.
+    treatPhpDocTypesAsCertain: false

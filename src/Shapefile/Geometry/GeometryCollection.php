@@ -5,9 +5,9 @@
  *
  * @package Shapefile
  * @author  Gaspare Sganga
- * @version 3.4.1
+ * @author  Offline Agency (fork maintainer)
  * @license MIT
- * @link    https://gasparesganga.com/labs/php-shapefile/
+ * @link    https://github.com/offline-agency/php-shapefile
  */
 
 namespace Shapefile\Geometry;
@@ -18,34 +18,36 @@ use Shapefile\ShapefileException;
 /**
  * Abstract base class for all Geometry Collections.
  * It defines some common public methods and some helper protected functions.
+ *
+ * @template T of Geometry
  */
 abstract class GeometryCollection extends Geometry
 {
     /**
-     * @var \Shapefile\Geometry\Geometry[]  The actual geometries in the collection.
-     *                                      They are enforced to be all of the same type by addGeometry() method.
+     * @var list<T>     The actual geometries in the collection.
+     *                  They are enforced to be all of the same type by addGeometry() method.
      */
     protected $geometries = [];
-    
-    
-    
+
+
+
     /////////////////////////////// ABSTRACT ///////////////////////////////
     /**
      * Gets the class name of the base geometries in the collection.
      *
-     * @return  string
+     * @return  class-string<T>
      */
     abstract protected function getCollectionClass();
-    
-    
-    
+
+
+
     /////////////////////////////// PUBLIC ///////////////////////////////
     /**
      * Constructor.
      *
-     * @param   \Shapefile\Geometry\Geometry[]  $geometries     Optional array of geometries to initialize the collection.
+     * @param   T[]|null    $geometries     Optional array of geometries to initialize the collection.
      */
-    public function __construct(array $geometries = null)
+    public function __construct(?array $geometries = null)
     {
         if ($geometries !== null) {
             foreach ($geometries as $Geometry) {
@@ -53,8 +55,11 @@ abstract class GeometryCollection extends Geometry
             }
         }
     }
-    
-    
+
+
+    /**
+     * @return  array<string, float|false>|null
+     */
     public function getBoundingBox()
     {
         if ($this->isEmpty()) {
@@ -62,57 +67,26 @@ abstract class GeometryCollection extends Geometry
         }
         $ret = $this->getCustomBoundingBox();
         if (!$ret) {
-            $is_z = $this->isZ();
-            $is_m = $this->isM();
             foreach ($this->geometries as $Geometry) {
                 $bbox = $Geometry->getBoundingBox();
-                if (!$ret) {
-                    $ret = $bbox;
-                } elseif ($bbox) {
-                    if ($bbox['xmin'] < $ret['xmin']) {
-                        $ret['xmin'] = $bbox['xmin'];
-                    }
-                    if ($bbox['xmax'] > $ret['xmax']) {
-                        $ret['xmax'] = $bbox['xmax'];
-                    }
-                    if ($bbox['ymin'] < $ret['ymin']) {
-                        $ret['ymin'] = $bbox['ymin'];
-                    }
-                    if ($bbox['ymax'] > $ret['ymax']) {
-                        $ret['ymax'] = $bbox['ymax'];
-                    }
-                    if ($is_z) {
-                        if ($bbox['zmin'] < $ret['zmin']) {
-                            $ret['zmin'] = $bbox['zmin'];
-                        }
-                        if ($bbox['zmax'] > $ret['zmax']) {
-                            $ret['zmax'] = $bbox['zmax'];
-                        }
-                    }
-                    if ($is_m) {
-                        if ($ret['mmin'] === false || $bbox['mmin'] < $ret['mmin']) {
-                            $ret['mmin'] = $bbox['mmin'];
-                        }
-                        if ($ret['mmax'] === false || $bbox['mmax'] > $ret['mmax']) {
-                            $ret['mmax'] = $bbox['mmax'];
-                        }
-                    }
+                if ($bbox) {
+                    $ret = $ret ? Shapefile::mergeBoundingBoxes($ret, $bbox) : $bbox;
                 }
             }
         }
-        return $ret;
+        return $ret ?: null;
     }
-    
-    
-    
+
+
+
     /////////////////////////////// PROTECTED ///////////////////////////////
     /**
      * Adds a Geometry to the collection.
      * It enforces all geometries to be of the same type.
      *
-     * @param   \Shapefile\Geometry\Geometry    $Geometry
+     * @param   T   $Geometry
      *
-     * @return  self    Returns $this to provide a fluent interface.
+     * @return  static  Returns $this to provide a fluent interface.
      */
     protected function addGeometry(Geometry $Geometry)
     {
@@ -124,41 +98,39 @@ abstract class GeometryCollection extends Geometry
                 $this->setFlagEmpty(false);
                 $this->setFlagZ($Geometry->isZ());
                 $this->setFlagM($Geometry->isM());
-            } else {
-                if ($this->isZ() !== $Geometry->isZ() || $this->isM() !== $Geometry->isM()) {
-                    throw new ShapefileException(Shapefile::ERR_GEOM_MISMATCHED_DIMENSIONS);
-                }
+            } elseif ($this->isZ() !== $Geometry->isZ() || $this->isM() !== $Geometry->isM()) {
+                throw new ShapefileException(Shapefile::ERR_GEOM_MISMATCHED_DIMENSIONS);
             }
             $this->geometries[] = $Geometry;
         }
         return $this;
     }
-    
+
     /**
      * Gets a Geometry at specified index from the collection.
      *
      * @param   int     $index      The index of the Geometry.
      *
-     * @return  \Shapefile\Geometry\Geometry
+     * @return  T
      */
     protected function getGeometry($index)
     {
         if (!isset($this->geometries[$index])) {
-            throw new ShapefileException(Shapefile::ERR_INPUT_GEOMETRY_INDEX_NOT_VALID, $index);
+            throw new ShapefileException(Shapefile::ERR_INPUT_GEOMETRY_INDEX_NOT_VALID, (string) $index);
         }
         return $this->geometries[$index];
     }
-    
+
     /**
      * Gets all the geometries in the collection.
      *
-     * @return  \Shapefile\Geometry\Geometry[]
+     * @return  list<T>
      */
     protected function getGeometries()
     {
         return $this->geometries;
     }
-    
+
     /**
      * Gets the number of geometries in the collection.
      *
@@ -168,15 +140,79 @@ abstract class GeometryCollection extends Geometry
     {
         return count($this->geometries);
     }
-    
+
     /**
      * Reverses the order of geometries in the collection.
      *
-     * @return  self    Returns $this to provide a fluent interface.
+     * @return  static  Returns $this to provide a fluent interface.
      */
     protected function reverseGeometries()
     {
         $this->geometries = array_reverse($this->geometries);
         return $this;
+    }
+
+
+    /**
+     * Builds a Linestring from an array with a "points" member.
+     *
+     * @param   mixed   $part
+     */
+    protected static function linestringFromArray($part): Linestring
+    {
+        if (!is_array($part) || !isset($part['points']) || !is_array($part['points'])) {
+            throw new ShapefileException(Shapefile::ERR_INPUT_ARRAY_NOT_VALID);
+        }
+        $Linestring = new Linestring();
+        $Linestring->initFromArray($part);
+        return $Linestring;
+    }
+
+    /**
+     * Builds a Linestring from a WKT coordinates list (without parentheses).
+     */
+    protected function linestringFromWKT(string $wkt_coordinates_list, bool $force_z, bool $force_m): Linestring
+    {
+        $Linestring = new Linestring();
+        foreach (explode(',', $wkt_coordinates_list) as $wkt_coordinates) {
+            $coordinates = $this->wktParseCoordinates($wkt_coordinates, $force_z, $force_m);
+            $Linestring->addPoint(new Point($coordinates['x'], $coordinates['y'], $coordinates['z'], $coordinates['m']));
+        }
+        return $Linestring;
+    }
+
+    /**
+     * Builds a Linestring from a GeoJSON array of positions.
+     *
+     * @param   mixed   $positions
+     */
+    protected function linestringFromGeoJSON($positions, bool $force_m): Linestring
+    {
+        if (!is_array($positions)) {
+            throw new ShapefileException(Shapefile::ERR_INPUT_GEOJSON_NOT_VALID, 'Wrong coordinates format');
+        }
+        $Linestring = new Linestring();
+        foreach ($positions as $geojson_coordinates) {
+            $coordinates = $this->geojsonParseCoordinates($geojson_coordinates, $force_m);
+            $Linestring->addPoint(new Point($coordinates['x'], $coordinates['y'], $coordinates['z'], $coordinates['m']));
+        }
+        return $Linestring;
+    }
+
+    /**
+     * Gets the coordinates of a Linestring as WKT (without parentheses) and as GeoJSON positions.
+     *
+     * @return  array{0: string, 1: list<list<float|int>>}
+     */
+    protected static function linestringCoordinates(Linestring $Linestring): array
+    {
+        $wkt        = [];
+        $geojson    = [];
+        foreach ($Linestring->getPoints() as $Point) {
+            $raw        = $Point->getRawArray();
+            $wkt[]      = implode(' ', $raw);
+            $geojson[]  = $raw;
+        }
+        return [implode(', ', $wkt), $geojson];
     }
 }

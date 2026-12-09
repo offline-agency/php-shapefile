@@ -5,9 +5,9 @@
  *
  * @package Shapefile
  * @author  Gaspare Sganga
- * @version 3.4.1
+ * @author  Offline Agency (fork maintainer)
  * @license MIT
- * @link    https://gasparesganga.com/labs/php-shapefile/
+ * @link    https://github.com/offline-agency/php-shapefile
  */
 
 namespace Shapefile\Geometry;
@@ -42,17 +42,25 @@ use Shapefile\ShapefileException;
  *          ]
  *      }
  */
+/**
+ * @extends GeometryCollection<Point>
+ */
 class MultiPoint extends GeometryCollection
 {
     /**
      * WKT and GeoJSON basetypes, collection class type
      */
-    const WKT_BASETYPE      = 'MULTIPOINT';
-    const GEOJSON_BASETYPE  = 'MultiPoint';
-    const COLLECTION_CLASS  = 'Point';
-    
-    
+    public const WKT_BASETYPE      = 'MULTIPOINT';
+    public const GEOJSON_BASETYPE  = 'MultiPoint';
+    public const COLLECTION_CLASS  = 'Point';
+
+
     /////////////////////////////// PUBLIC ///////////////////////////////
+    /**
+     * @param   array<mixed>    $array  Array with a "points" member.
+     *
+     * @return  static
+     */
     public function initFromArray($array)
     {
         $this->checkInit();
@@ -60,13 +68,21 @@ class MultiPoint extends GeometryCollection
             throw new ShapefileException(Shapefile::ERR_INPUT_ARRAY_NOT_VALID);
         }
         foreach ($array['points'] as $coordinates) {
+            if (!is_array($coordinates)) {
+                throw new ShapefileException(Shapefile::ERR_INPUT_ARRAY_NOT_VALID);
+            }
             $Point = new Point();
             $Point->initFromArray($coordinates);
             $this->addPoint($Point);
         }
         return $this;
     }
-    
+
+    /**
+     * @param   string  $wkt
+     *
+     * @return  static
+     */
     public function initFromWKT($wkt)
     {
         $this->checkInit();
@@ -74,7 +90,7 @@ class MultiPoint extends GeometryCollection
         if (!$this->wktIsEmpty($wkt)) {
             $force_z = $this->wktIsZ($wkt);
             $force_m = $this->wktIsM($wkt);
-            foreach (explode(',', str_replace(array('(', ')'), '', $this->wktExtractData($wkt))) as $wkt_coordinates) {
+            foreach (explode(',', str_replace(['(', ')'], '', (string) $this->wktExtractData($wkt))) as $wkt_coordinates) {
                 $coordinates = $this->wktParseCoordinates($wkt_coordinates, $force_z, $force_m);
                 $Point = new Point($coordinates['x'], $coordinates['y'], $coordinates['z'], $coordinates['m']);
                 $this->addPoint($Point);
@@ -82,7 +98,12 @@ class MultiPoint extends GeometryCollection
         }
         return $this;
     }
-    
+
+    /**
+     * @param   string  $geojson
+     *
+     * @return  static
+     */
     public function initFromGeoJSON($geojson)
     {
         $this->checkInit();
@@ -96,8 +117,11 @@ class MultiPoint extends GeometryCollection
         }
         return $this;
     }
-    
-    
+
+
+    /**
+     * @return  array{numpoints: int, points: list<array{x: float, y: float, z?: float, m?: float|false}|null>}
+     */
     public function getArray()
     {
         $points = [];
@@ -109,7 +133,10 @@ class MultiPoint extends GeometryCollection
             'points'    => $points,
         ];
     }
-    
+
+    /**
+     * @return  string
+     */
     public function getWKT()
     {
         $ret = $this->wktInitializeOutput();
@@ -122,7 +149,13 @@ class MultiPoint extends GeometryCollection
         }
         return $ret;
     }
-    
+
+    /**
+     * @param   bool    $flag_bbox
+     * @param   bool    $flag_feature
+     *
+     * @return  string
+     */
     public function getGeoJSON($flag_bbox = true, $flag_feature = false)
     {
         if ($this->isEmpty()) {
@@ -134,21 +167,21 @@ class MultiPoint extends GeometryCollection
         }
         return $this->geojsonPackOutput($coordinates, $flag_bbox, $flag_feature);
     }
-    
-    
+
+
     /**
      * Adds a point to the collection.
      *
      * @param   \Shapefile\Geometry\Point   $Point
      *
-     * @return  self    Returns $this to provide a fluent interface.
+     * @return  static  Returns $this to provide a fluent interface.
      */
     public function addPoint(Point $Point)
     {
         $this->addGeometry($Point);
         return $this;
     }
-    
+
     /**
      * Gets a point at specified index from the collection.
      *
@@ -160,17 +193,17 @@ class MultiPoint extends GeometryCollection
     {
         return $this->getGeometry($index);
     }
-    
+
     /**
      * Gets all the points in the collection.
      *
-     * @return  \Shapefile\Geometry\Point[]
+     * @return  list<\Shapefile\Geometry\Point>
      */
     public function getPoints()
     {
         return $this->getGeometries();
     }
-    
+
     /**
      * Gets the number of points in the collection.
      *
@@ -180,27 +213,39 @@ class MultiPoint extends GeometryCollection
     {
         return $this->getNumGeometries();
     }
-    
-    
+
+
+    /**
+     * @return  int
+     */
     public function getSHPBasetype()
     {
         return Shapefile::SHAPE_TYPE_MULTIPOINT;
     }
-    
-    
+
+
     /////////////////////////////// PROTECTED ///////////////////////////////
+    /**
+     * @return  string
+     */
     protected function getWKTBasetype()
     {
-        return static::WKT_BASETYPE;
+        return is_string(static::WKT_BASETYPE) ? static::WKT_BASETYPE : self::WKT_BASETYPE;
     }
-    
+
+    /**
+     * @return  string
+     */
     protected function getGeoJSONBasetype()
     {
-        return static::GEOJSON_BASETYPE;
+        return is_string(static::GEOJSON_BASETYPE) ? static::GEOJSON_BASETYPE : self::GEOJSON_BASETYPE;
     }
-    
+
+    /**
+     * @return  class-string<Point>
+     */
     protected function getCollectionClass()
     {
-        return __NAMESPACE__ . '\\' . static::COLLECTION_CLASS;
+        return Point::class;
     }
 }
