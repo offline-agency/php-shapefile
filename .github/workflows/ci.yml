@@ -64,6 +64,7 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: iconv
           coverage: none
+          ini-values: zend.assertions=1
           tools: composer:v2
       - name: Record the PHP version
         run: php -v
@@ -87,7 +88,9 @@ jobs:
           php-version: '8.5'
           extensions: iconv
           coverage: pcov
-          ini-values: pcov.directory=src
+          # setup-php installs the production php.ini (zend.assertions=-1), which compiles
+          # assert() out: tests and coverage must run with assertions enabled.
+          ini-values: zend.assertions=1, pcov.directory=src
           tools: composer:v2
       - name: Record PHP and the coverage driver
         run: php -v && php -r 'echo "pcov ", phpversion("pcov"), PHP_EOL;'
@@ -128,6 +131,7 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: iconv
           coverage: none
+          ini-values: zend.assertions=1
           tools: composer:v2
       - name: Install the package in a new Composer project and run the examples
         run: tests/bin/run-examples.sh "$RUNNER_TEMP/consumer"
