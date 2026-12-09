@@ -26,38 +26,65 @@ The action computes the next version from the Conventional Commits since the hig
 
 | Commits since the last tag | Next version |
 | --- | --- |
-| a breaking change: `type!:` in the header, or a `BREAKING CHANGE:` footer | next major, for example 4.0.0 → 5.0.0 |
+| a breaking change: `type!:` in the header, or a `BREAKING CHANGE:` footer | next major, for example 1.4.2 → 2.0.0 |
 | at least one `feat:` | next minor |
 | at least one `fix:`, `perf:`, `refactor:` or `revert:` | next patch |
 | anything else (`docs:`, `test:`, `ci:`, `build:`, `chore:` …) | no release (result `no-release`) |
 
 With squash merges, the pull request title becomes the commit header, so **the PR title decides the version**.
 
-## Inherited upstream tags and the first release
+## Offline Agency versions and the first release
 
-The repository keeps the upstream tags (`v2.0.0` to `v3.4.1`, plus the non-SemVer tags `v`, `v1.0` and `v1.1`,
-which the action ignores). They are releases of `gasparesganga/php-shapefile`, **not** of
-`offline-agency/php-shapefile`. Packagist does not list them for this package, because the `composer.json` at
-those tags declares the upstream name. (Expected from Packagist's documented behaviour; to be confirmed after
-the package is submitted.)
+`offline-agency/php-shapefile` has its own version numbers, starting at **v1.0.0**. They do not continue the
+upstream numbering, which ended at 3.4.1.
 
-They still matter: the action continues from the highest stable tag, `v3.4.1`. The first Offline Agency release
-is **4.0.0**, produced by merging the fork with a breaking-change title such as
-`feat!: Offline Agency fork for PHP 8.4+`.
+- The upstream tags (`v`, `v1.0`, `v1.1` and `v2.0.0` to `v3.4.1`) exist in local clones that fetched
+  `upstream`, but they are **never pushed** to this repository. Do not run `git push --tags` or
+  `git push origin --tags`.
+- Because of this, Packagist sees only Offline Agency tags.
 
-Without `v3.4.1` on `origin`, the action would start from 0.0.0 and publish **v0.1.0**. To prevent this, the
-`release` job first checks that `v3.4.1` exists, and fails if it does not.
+The action computes versions from the stable tags it finds on `origin`. With no tag at all, it would start from
+0.0.0 and publish **v0.1.0**. For this reason:
+
+1. The `release` job first checks whether a `v1.0.0` or later tag exists. Until one does, it does not run the
+   action. Instead it prints a notice in the job summary: "No v1.0.0 or later tag yet: create the first release
+   v1.0.0 by hand".
+2. After the fork pull request is squash-merged into `main` and its CI is green, the maintainer creates the
+   first release once. Replace `<merge commit SHA>` with the commit `main` points to:
+
+   ```shell
+   git fetch origin main
+   git tag -a v1.0.0 <merge commit SHA> -m "Release v1.0.0"
+   git push origin refs/tags/v1.0.0
+   gh release create v1.0.0 -R offline-agency/php-shapefile --verify-tag --generate-notes --latest
+   ```
+
+   Expected result: `v1.0.0` points to the merge commit, and a GitHub Release `v1.0.0` exists. Rerunning the
+   `release` job on that commit reports `manual-tag`, and nothing changes.
+3. From then on, releases are automatic. The next `fix:` publishes v1.0.1, a `feat:` v1.1.0, and a breaking
+   change v2.0.0.
+
+All of these steps were rehearsed against a local copy without the upstream tags, using the action's scripts at
+the pinned commit and a mock Releases API:
+
+| Step | Result |
+| --- | --- |
+| merge without any tag (what the action would do) | v0.1.0, which is why the job stops first |
+| rerun after the manual v1.0.0 | `manual-tag` |
+| `docs:` | `no-release` |
+| `fix:` | v1.0.1 |
+| `feat:` | v1.1.0 |
+| `feat!:` | v2.0.0 |
+| rerun of a released commit | `already-released` |
 
 ## One-time setup before the first merge
 
-1. Push the upstream history and tags:
-   `git push origin 7285fdb3302655f421ff39b690514f884788ebdc:refs/heads/main` and `git push origin --tags`.
-2. Push the fork branch and open a pull request to `main`.
-3. In Settings → Pages, set the source to "GitHub Actions". The coverage badge reads the report this
-   publishes.
-4. Make the CI jobs required checks for `main`.
-5. If a ruleset protects `v*` tags, allow GitHub Actions to create them.
-6. Submit the repository to Packagist.
+1. Make the CI jobs required checks for `main`.
+2. If a ruleset protects `v*` tags, allow GitHub Actions to create them.
+3. In Settings → Pages, set the source to "GitHub Actions". The coverage badge reads the report this publishes.
+   GitHub Pages for a private repository requires a paid plan.
+4. Submit the repository to Packagist. This requires a public repository, or Private Packagist.
+5. After the merge, create v1.0.0 as described above.
 
 ## Reruns and edge cases
 

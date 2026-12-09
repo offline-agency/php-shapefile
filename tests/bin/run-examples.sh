@@ -20,9 +20,9 @@ cat > "$CONSUMER/composer.json" <<JSON
     "name": "example/consumer",
     "type": "project",
     "repositories": [
-        {"type": "path", "url": "$REPO", "options": {"symlink": false, "versions": {"offline-agency/php-shapefile": "4.0.0"}}}
+        {"type": "path", "url": "$REPO", "options": {"symlink": false, "versions": {"offline-agency/php-shapefile": "1.0.0"}}}
     ],
-    "require": {"offline-agency/php-shapefile": "^4.0"},
+    "require": {"offline-agency/php-shapefile": "^1.0"},
     "config": {"optimize-autoloader": true}
 }
 JSON

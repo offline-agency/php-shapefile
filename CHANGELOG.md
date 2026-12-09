@@ -5,8 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 
-## v4.0.0 - Unreleased (Offline Agency fork)
+## v1.0.0 - Unreleased (Offline Agency fork)
 First release of `offline-agency/php-shapefile`, forked from `gasparesganga/php-shapefile` v3.4.1.
+Offline Agency versions start at 1.0.0; the entries below this one are the upstream history.
 See [docs/MIGRATION.md](docs/MIGRATION.md) and [docs/FORK.md](docs/FORK.md).
 
 ### Changed

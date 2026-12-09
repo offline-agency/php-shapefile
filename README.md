@@ -10,10 +10,10 @@ Status links without images: [CI runs on the main branch](https://github.com/off
 [package page on Packagist](https://packagist.org/packages/offline-agency/php-shapefile) ·
 [MIT license text](LICENSE).
 
-> **Release status.** No Offline Agency release has been published yet. The first planned stable release is
-> **4.0.0**. Until the first `main` build publishes it, the CI, coverage and version badges have no data
-> ("no status", "invalid" or "not found" is expected). Tags `v1.0` to `v3.4.1` in this repository come from the
-> upstream project (Gaspare Sganga) and are **not** releases of `offline-agency/php-shapefile`.
+> **Release status.** No Offline Agency release has been published yet. The first release will be **1.0.0**.
+> Until it is published, the CI, coverage and version badges have no data ("no status", "invalid" or "not
+> found" is expected). Offline Agency versions start at 1.0.0 and do not continue the upstream numbering
+> (upstream ended at 3.4.1).
 
 A PHP library to read and write ESRI Shapefiles (SHP, SHX, DBF, DBT, PRJ, CPG), with WKT and GeoJSON input and
 output. It is a maintained fork of [gasparesganga/php-shapefile](https://github.com/gasparesganga/php-shapefile)
@@ -195,7 +195,7 @@ the covered and total statements reported by Clover, and fails if they differ.
 ## Release policy
 
 Releases are automatic. [The release policy](docs/RELEASE-POLICY.md) explains how versions are computed from
-Conventional Commits, when the release job runs, and how the upstream tags are handled.
+Conventional Commits, when the release job runs, and how the first release 1.0.0 is created.
 
 ## License and credits
 

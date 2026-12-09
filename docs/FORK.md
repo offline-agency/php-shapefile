@@ -9,7 +9,8 @@
 | Fork commit | `7285fdb3302655f421ff39b690514f884788ebdc` ("Update CHANGELOG.md", branch `v3`), tagged `v3.4.1` |
 | Upstream `master` | not merged: unreleased 4.0.0-dev work (see [the migration guide](MIGRATION.md#not-included)) |
 
-The fork keeps the complete upstream history and its tags. Gaspare Sganga's MIT copyright notice in
+The fork keeps the complete upstream commit history. The upstream tags are not published here: Offline Agency
+versions start at 1.0.0 (see [the release policy](RELEASE-POLICY.md)). Gaspare Sganga's MIT copyright notice in
 [the license](../LICENSE) is unchanged. `composer.json` lists him as the original author and Offline Agency as
 the maintainer.
 

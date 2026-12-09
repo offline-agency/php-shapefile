@@ -193,20 +193,29 @@ jobs:
       group: conventional-release-${{ github.repository }}
       cancel-in-progress: false
     steps:
-      # Versions continue from the inherited upstream tag v3.4.1: without it the action would
-      # start from 0.0.0 and publish a 0.x version. See docs/RELEASE-POLICY.md.
-      - name: Require the inherited upstream tag v3.4.1
+      # Offline Agency versions start at v1.0.0, created once by hand (docs/RELEASE-POLICY.md).
+      # Until a v1.0.0 or later tag exists the action is not run: from no tags at all it
+      # would publish v0.1.0. Upstream tags (v3.4.1 and older) are never pushed here.
+      - name: Wait for the manual v1.0.0 tag
+        id: bootstrap
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v3.4.1" --silent; then
-            echo "::error::Tag v3.4.1 is missing. Push the upstream tags before releasing (docs/RELEASE-POLICY.md)."
-            exit 1
+          tags=$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/v" --paginate --jq '.[].ref')
+          if grep -Eq '^refs/tags/v[1-9][0-9]*\.[0-9]+\.[0-9]+$' <<< "$tags"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            message="No v1.0.0 or later tag yet: create the first release v1.0.0 by hand (docs/RELEASE-POLICY.md)."
+            echo "::notice::${message}"
+            printf '### Conventional release\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
       - id: release
+        if: steps.bootstrap.outputs.ready == 'true'
         # offline-agency/conventional-release-action v1.0.0
         uses: offline-agency/conventional-release-action@ec74df5287edba2bd42e4a1f058948db4168bc2d # v1.0.0
       - name: Report the outcome
+        if: steps.bootstrap.outputs.ready == 'true'
         env:
           RESULT: ${{ steps.release.outputs.result }}
           TAG: ${{ steps.release.outputs.tag }}

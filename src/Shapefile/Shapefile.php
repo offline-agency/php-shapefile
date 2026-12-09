@@ -16,7 +16,7 @@ namespace Shapefile;
  * Abstract base class for ShapefileReader and ShapefileWriter.
  * It provides some common public methods to both of them and exposes package-wide constants.
  *
- * Since 4.0.0 (Offline Agency fork) the library requires PHP 8.4 or later.
+ * Since 1.0.0 of the Offline Agency fork the library requires PHP 8.4 or later.
  */
 abstract class Shapefile
 {
@@ -1008,7 +1008,7 @@ abstract class Shapefile
     /**
      * Checks if machine is big endian.
      *
-     * @deprecated  Since 4.0.0 binary doubles are packed with explicit little-endian formats
+     * @deprecated  Since 1.0.0 of the Offline Agency fork, binary doubles are packed with explicit little-endian formats
      *              and the library no longer needs this check. Kept for subclasses.
      *
      * @return  bool

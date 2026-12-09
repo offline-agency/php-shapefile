@@ -1,12 +1,12 @@
 # Migrating from gasparesganga/php-shapefile 3.4.1
 
-`offline-agency/php-shapefile` 4.0.0 is a drop-in replacement for upstream 3.4.1 at the source level:
+`offline-agency/php-shapefile` 1.0.0 is a drop-in replacement for upstream 3.4.1 at the source level:
 
 - The namespace (`Shapefile\…`), class names, public methods, constructor options and `Shapefile::ERR_*`
   constants are unchanged.
 - WKT and GeoJSON input and output are unchanged.
 
-It is a new **major** version because it requires PHP 8.4 and changes some behaviours, all listed below.
+Its version numbers start again at 1.0.0 and do not continue the upstream ones. Compared with upstream 3.4.1 it requires PHP 8.4 and changes some behaviours, all listed below.
 
 ## Replace the package
 
@@ -22,7 +22,7 @@ classes. These are the solver results verified with Composer 2.11.2:
 
 | Situation | Result |
 | --- | --- |
-| `require` both packages | fails: "offline-agency/php-shapefile 4.0.0 conflicts with gasparesganga/php-shapefile v3.4.1" (exit 2) |
+| `require` both packages | fails: "offline-agency/php-shapefile 1.0.0 conflicts with gasparesganga/php-shapefile v3.4.1" (exit 2) |
 | `composer require offline-agency/php-shapefile` while upstream is installed | fails, and Composer restores `composer.json` and `composer.lock` (exit 2) |
 | `composer remove gasparesganga/php-shapefile --no-update`, then `composer require offline-agency/php-shapefile` | succeeds |
 
@@ -32,7 +32,7 @@ dependency must move to the fork first, or you must stay on upstream.
 
 ## Breaking changes
 
-| Area | 3.4.1 | 4.0.0 |
+| Area | upstream 3.4.1 | 1.0.0 |
 | --- | --- | --- |
 | PHP | `>=5.4` | `^8.4` (tested on 8.4, 8.5 and 8.6) |
 | Package name | `gasparesganga/php-shapefile` | `offline-agency/php-shapefile`, conflicts with upstream |
@@ -48,7 +48,7 @@ dependency must move to the fork first, or you must stay on upstream.
 
 These conditions now raise a `Shapefile\ShapefileException`. Code that caught PHP errors for them needs updating.
 
-| Condition | 3.4.1 | 4.0.0 |
+| Condition | upstream 3.4.1 | 1.0.0 |
 | --- | --- | --- |
 | Truncated SHP record or DBF header | `TypeError` from `current()` | `ERR_FILE_READING`, with the file, offset and byte counts as details (D5, D7) |
 | SHX size that is not a header plus whole records | silently ignored | `ERR_FILE_READING` (D6) |

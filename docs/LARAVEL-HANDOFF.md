@@ -5,8 +5,8 @@
 | | |
 | --- | --- |
 | Package | `offline-agency/php-shapefile` |
-| Version | **4.0.0, not released yet.** The release job publishes it when the fork is merged into `main` (see [the release policy](RELEASE-POLICY.md)). Until then, use the branch or commit below. |
-| Proposed constraint for the adapter | `"offline-agency/php-shapefile": "^4.0"` (only after 4.0.0 is published) |
+| Version | **1.0.0, not released yet.** The maintainer creates it after the fork is merged into `main` (see [the release policy](RELEASE-POLICY.md)). Until then, use the branch or commit below. |
+| Proposed constraint for the adapter | `"offline-agency/php-shapefile": "^1.0"` (only after 1.0.0 is published) |
 | Tested PHP | 8.4, 8.5 and 8.6 (`"php": "^8.4"`) |
 | Runtime dependencies | `ext-iconv` only; no framework, GDAL is test-only |
 | Conflicts with | `gasparesganga/php-shapefile` (any version) |
@@ -147,7 +147,7 @@ and the reader also accepts an array of paths or stream resources:
 A truncated record raises its error during iteration, after the earlier records have been yielded. Catch
 `ShapefileException` around the whole loop, not only around the constructor.
 
-## Local consumer pinned to the fork (until 4.0.0 is published)
+## Local consumer pinned to the fork (until 1.0.0 is published)
 
 ```json
 {
@@ -160,4 +160,4 @@ A truncated record raises its error during iteration, after the earlier records 
 }
 ```
 
-After 4.0.0 is published, remove the repository entry and require `"offline-agency/php-shapefile": "^4.0"`.
+After 1.0.0 is published, remove the repository entry and require `"offline-agency/php-shapefile": "^1.0"`.
