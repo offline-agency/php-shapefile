@@ -5,9 +5,9 @@
  *
  * @package Shapefile
  * @author  Gaspare Sganga
- * @version 3.4.1
+ * @author  Offline Agency (fork maintainer)
  * @license MIT
- * @link    https://gasparesganga.com/labs/php-shapefile/
+ * @link    https://github.com/offline-agency/php-shapefile
  */
 
 namespace Shapefile;
@@ -19,26 +19,29 @@ class ShapefileAutoloader
 {
     /**
      * Registers the actual autoloader.
+     * Not needed when the library is installed with Composer.
+     *
+     * @return  void
      */
     public static function register()
     {
-        spl_autoload_register(function ($class) {
+        spl_autoload_register(function (string $class): void {
             $prefix     = __NAMESPACE__ . '\\';
             $base_dir   = __DIR__ . '/';
             $prefix_len = strlen($prefix);
-            
+
             if (strncmp($prefix, $class, $prefix_len) !== 0) {
                 return;
             }
             $file = $base_dir . str_replace('\\', '/', substr($class, $prefix_len)) . '.php';
-            
+
             if (file_exists($file)) {
                 require($file);
             }
         });
     }
-    
-    
+
+
     /**
      * Private constructor, no instances of this class allowed.
      */

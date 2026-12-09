@@ -1,0 +1,4 @@
+id,label,WKT
+1,single,"LINESTRING (0 0,1.5 1.5,3 0)"
+2,multi,"MULTILINESTRING ((10 10,11 11),(12 12,13 14,15 15))"
+3,last,"LINESTRING (-1 -1,-2 -3)"

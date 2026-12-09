@@ -5,9 +5,9 @@
  *
  * @package Shapefile
  * @author  Gaspare Sganga
- * @version 3.4.1
+ * @author  Offline Agency (fork maintainer)
  * @license MIT
- * @link    https://gasparesganga.com/labs/php-shapefile/
+ * @link    https://github.com/offline-agency/php-shapefile
  */
 
 namespace Shapefile\Geometry;
@@ -46,11 +46,11 @@ class Linestring extends MultiPoint
     /**
      * WKT and GeoJSON basetypes, collection class type
      */
-    const WKT_BASETYPE      = 'LINESTRING';
-    const GEOJSON_BASETYPE  = 'LineString';
-    const COLLECTION_CLASS  = 'Point';
-    
-    
+    public const WKT_BASETYPE      = 'LINESTRING';
+    public const GEOJSON_BASETYPE  = 'LineString';
+    public const COLLECTION_CLASS  = 'Point';
+
+
     /////////////////////////////// PUBLIC ///////////////////////////////
     /**
      * Checks whether the linestring is a closed ring or not.
@@ -62,11 +62,11 @@ class Linestring extends MultiPoint
     {
         return $this->getNumPoints() >= 4 && $this->getPoint(0) == $this->getPoint($this->getNumPoints() - 1);
     }
-    
+
     /**
      * Forces the linestring to be a closed ring.
      *
-     * @return  self    Returns $this to provide a fluent interface.
+     * @return  static  Returns $this to provide a fluent interface.
      */
     public function forceClosedRing()
     {
@@ -78,8 +78,8 @@ class Linestring extends MultiPoint
         }
         return $this;
     }
-    
-    
+
+
     /**
      * Checks whether a ring is clockwise or not (it works with open rings too).
      *
@@ -88,35 +88,35 @@ class Linestring extends MultiPoint
      *
      * @param   bool    $flag_throw_exception   Optional flag to throw an exception if there are not enough points.
      *
-     * @return  bool|Shapefile::UNDEFINED
+     * @return  bool|null   Shapefile::UNDEFINED (null) when the orientation cannot be determined.
      */
     public function isClockwise($flag_throw_exception = false)
     {
         if ($this->isEmpty()) {
             return Shapefile::UNDEFINED;
         }
-        
+
         if (!$this->checkRingNumPoints()) {
             if ($flag_throw_exception) {
                 throw new ShapefileException(Shapefile::ERR_GEOM_RING_NOT_ENOUGH_VERTICES);
             }
             return Shapefile::UNDEFINED;
         }
-        
-        $area = $this->computeGaussArea($this->getArray()['points']);
+
+        $area = $this->computeGaussArea($this->getPoints());
         if (!$area) {
             throw new ShapefileException(Shapefile::ERR_GEOM_RING_AREA_TOO_SMALL);
         }
-        
+
         // Negative area means clockwise direction
         return $area < 0;
     }
-    
+
     /**
      * Forces the ring to be in clockwise direction (it works with open rings too).
      * Throws an exception if direction is undefined.
      *
-     * @return  self    Returns $this to provide a fluent interface.
+     * @return  static  Returns $this to provide a fluent interface.
      */
     public function forceClockwise()
     {
@@ -125,12 +125,12 @@ class Linestring extends MultiPoint
         }
         return $this;
     }
-    
+
     /**
      * Forces the ring to be in counterclockwise direction (it works with open rings too).
      * Throws an exception if direction is undefined.
      *
-     * @return  self    Returns $this to provide a fluent interface.
+     * @return  static  Returns $this to provide a fluent interface.
      */
     public function forceCounterClockwise()
     {
@@ -139,80 +139,57 @@ class Linestring extends MultiPoint
         }
         return $this;
     }
-    
-    
-    
+
+
+    /**
+     * @return  int
+     */
     public function getSHPBasetype()
     {
         return Shapefile::SHAPE_TYPE_POLYLINE;
     }
-    
-    
-    /////////////////////////////// PROTECTED ///////////////////////////////
-    protected function getWKTBasetype()
-    {
-        return static::WKT_BASETYPE;
-    }
-    
-    protected function getGeoJSONBasetype()
-    {
-        return static::GEOJSON_BASETYPE;
-    }
-    
-    protected function getCollectionClass()
-    {
-        return __NAMESPACE__ . '\\' . static::COLLECTION_CLASS;
-    }
-    
-    
+
+
     /////////////////////////////// PRIVATE ///////////////////////////////
     /**
      * Checks if the linestring has enough points to be a ring.
      */
-    private function checkRingNumPoints()
+    private function checkRingNumPoints(): bool
     {
         return $this->getNumPoints() >= 3;
     }
-    
-    
+
+
     /**
      * Computes ring area using a Gauss-like formula.
      * The target is to determine whether it is positive or negative, not the exact area.
      *
      * An optional $exp parameter is used to deal with very small areas.
      *
-     * @param   array   $points     Array of points. Each element must have "x" and "y" members.
-     * @param   int     $exp        Optional exponent to deal with small areas (coefficient = 10^exponent).
-     *
-     * @return  float
+     * @param   list<Point>     $points     Array of points.
+     * @param   int             $exp        Optional exponent to deal with small areas (coefficient = 10^exponent).
      */
-    private function computeGaussArea($points, $exp = 0)
+    private function computeGaussArea(array $points, int $exp = 0): float
     {
         // If a coefficient of 10^12 is not enough, give up!
         if ($exp > 12) {
-            return 0;
+            return 0.0;
         }
-        $coef = pow(10, $exp);
-        
-        // At least 3 points (in case of an open ring) are needed to compute the area
-        $num_points = count($points);
-        if ($num_points < 3) {
-            return 0;
-        }
-        
+        $coef = 10 ** $exp;
+
         // Use Gauss's area formula (no need to be strict here, hence no 1/2 coefficient and no check for closed rings)
-        $num_points--;
-        $tot = 0;
+        $num_points = count($points) - 1;
+        $tot = 0.0;
         for ($i = 0; $i < $num_points; ++$i) {
-            $tot += ($coef * $points[$i]['x'] * $points[$i + 1]['y']) - ($coef * $points[$i]['y'] * $points[$i + 1]['x']);
+            $tot += ($coef * (float) $points[$i]->getX() * (float) $points[$i + 1]->getY()) - ($coef * (float) $points[$i]->getY() * (float) $points[$i + 1]->getX());
         }
-        $tot += ($coef * $points[$num_points]['x'] * $points[0]['y']) - ($coef * $points[$num_points]['y'] * $points[0]['x']);
-        
+        $tot += ($coef * (float) $points[$num_points]->getX() * (float) $points[0]->getY()) - ($coef * (float) $points[$num_points]->getY() * (float) $points[0]->getX());
+
         // If area is too small, increase coefficient exponent and retry
         if ($tot == 0) {
             return $this->computeGaussArea($points, $exp + 3);
         }
-        
+
         return $tot;
     }
 }

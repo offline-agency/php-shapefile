@@ -5,9 +5,9 @@
  *
  * @package Shapefile
  * @author  Gaspare Sganga
- * @version 3.4.1
+ * @author  Offline Agency (fork maintainer)
  * @license MIT
- * @link    https://gasparesganga.com/labs/php-shapefile/
+ * @link    https://github.com/offline-agency/php-shapefile
  */
 
 namespace Shapefile\Geometry;
@@ -48,17 +48,25 @@ use Shapefile\ShapefileException;
  *          ]
  *      }
  */
+/**
+ * @extends GeometryCollection<Linestring>
+ */
 class MultiLinestring extends GeometryCollection
 {
     /**
      * WKT and GeoJSON basetypes, collection class type
      */
-    const WKT_BASETYPE      = 'MULTILINESTRING';
-    const GEOJSON_BASETYPE  = 'MultiLineString';
-    const COLLECTION_CLASS  = 'Linestring';
-    
-    
+    public const WKT_BASETYPE      = 'MULTILINESTRING';
+    public const GEOJSON_BASETYPE  = 'MultiLineString';
+    public const COLLECTION_CLASS  = 'Linestring';
+
+
     /////////////////////////////// PUBLIC ///////////////////////////////
+    /**
+     * @param   array<mixed>    $array  Array with a "parts" member.
+     *
+     * @return  static
+     */
     public function initFromArray($array)
     {
         $this->checkInit();
@@ -66,20 +74,16 @@ class MultiLinestring extends GeometryCollection
             throw new ShapefileException(Shapefile::ERR_INPUT_ARRAY_NOT_VALID);
         }
         foreach ($array['parts'] as $part) {
-            if (!isset($part['points']) || !is_array($part['points'])) {
-                throw new ShapefileException(Shapefile::ERR_INPUT_ARRAY_NOT_VALID);
-            }
-            $Linestring = new Linestring();
-            foreach ($part['points'] as $coordinates) {
-                $Point = new Point();
-                $Point->initFromArray($coordinates);
-                $Linestring->addPoint($Point);
-            }
-            $this->addLinestring($Linestring);
+            $this->addLinestring(self::linestringFromArray($part));
         }
         return $this;
     }
-    
+
+    /**
+     * @param   string  $wkt
+     *
+     * @return  static
+     */
     public function initFromWKT($wkt)
     {
         $this->checkInit();
@@ -87,41 +91,34 @@ class MultiLinestring extends GeometryCollection
         if (!$this->wktIsEmpty($wkt)) {
             $force_z = $this->wktIsZ($wkt);
             $force_m = $this->wktIsM($wkt);
-            foreach (explode('),(', substr($this->wktExtractData($wkt), 1, -1)) as $part) {
-                $Linestring = new Linestring();
-                foreach (explode(',', $part) as $wkt_coordinates) {
-                    $coordinates = $this->wktParseCoordinates($wkt_coordinates, $force_z, $force_m);
-                    $Point = new Point($coordinates['x'], $coordinates['y'], $coordinates['z'], $coordinates['m']);
-                    $Linestring->addPoint($Point);
-                }
-                $this->addLinestring($Linestring);
+            foreach (explode('),(', substr((string) $this->wktExtractData($wkt), 1, -1)) as $part) {
+                $this->addLinestring($this->linestringFromWKT($part, $force_z, $force_m));
             }
         }
         return $this;
     }
-    
+
+    /**
+     * @param   string  $geojson
+     *
+     * @return  static
+     */
     public function initFromGeoJSON($geojson)
     {
         $this->checkInit();
         $geojson = $this->geojsonSanitize($geojson);
         if ($geojson !== null) {
             foreach ($geojson['coordinates'] as $part) {
-                if (!is_array($part)) {
-                    throw new ShapefileException(Shapefile::ERR_INPUT_GEOJSON_NOT_VALID, 'Wrong coordinates format');
-                }
-                $Linestring = new Linestring();
-                foreach ($part as $geojson_coordinates) {
-                    $coordinates = $this->geojsonParseCoordinates($geojson_coordinates, $geojson['flag_m']);
-                    $Point = new Point($coordinates['x'], $coordinates['y'], $coordinates['z'], $coordinates['m']);
-                    $Linestring->addPoint($Point);
-                }
-                $this->addLinestring($Linestring);
+                $this->addLinestring($this->linestringFromGeoJSON($part, $geojson['flag_m']));
             }
         }
         return $this;
     }
-    
-    
+
+
+    /**
+     * @return  array<string, mixed>
+     */
     public function getArray()
     {
         $parts = [];
@@ -133,24 +130,29 @@ class MultiLinestring extends GeometryCollection
             'parts'     => $parts,
         ];
     }
-    
+
+    /**
+     * @return  string
+     */
     public function getWKT()
     {
         $ret = $this->wktInitializeOutput();
         if (!$this->isEmpty()) {
             $parts = [];
             foreach ($this->getLinestrings() as $Linestring) {
-                $points = [];
-                foreach ($Linestring->getPoints() as $Point) {
-                    $points[] = implode(' ', $Point->getRawArray());
-                }
-                $parts[] = '(' . implode(', ', $points) . ')';
+                $parts[] = '(' . self::linestringCoordinates($Linestring)[0] . ')';
             }
             $ret .= '(' . implode(', ', $parts) . ')';
         }
         return $ret;
     }
-    
+
+    /**
+     * @param   bool    $flag_bbox
+     * @param   bool    $flag_feature
+     *
+     * @return  string
+     */
     public function getGeoJSON($flag_bbox = true, $flag_feature = false)
     {
         if ($this->isEmpty()) {
@@ -158,29 +160,25 @@ class MultiLinestring extends GeometryCollection
         }
         $coordinates = [];
         foreach ($this->getLinestrings() as $Linestring) {
-            $parts = [];
-            foreach ($Linestring->getPoints() as $Point) {
-                $parts[] = $Point->getRawArray();
-            }
-            $coordinates[] = $parts;
+            $coordinates[] = self::linestringCoordinates($Linestring)[1];
         }
         return $this->geojsonPackOutput($coordinates, $flag_bbox, $flag_feature);
     }
-    
-    
+
+
     /**
      * Adds a linestring to the collection.
      *
      * @param   \Shapefile\Geometry\Linestring  $Linestring
      *
-     * @return  self    Returns $this to provide a fluent interface.
+     * @return  static  Returns $this to provide a fluent interface.
      */
     public function addLinestring(Linestring $Linestring)
     {
         $this->addGeometry($Linestring);
         return $this;
     }
-    
+
     /**
      * Gets a linestring at specified index from the collection.
      *
@@ -192,17 +190,17 @@ class MultiLinestring extends GeometryCollection
     {
         return $this->getGeometry($index);
     }
-    
+
     /**
      * Gets all the linestrings in the collection.
      *
-     * @return  \Shapefile\Geometry\Linestring[]
+     * @return  list<\Shapefile\Geometry\Linestring>
      */
     public function getLinestrings()
     {
         return $this->getGeometries();
     }
-    
+
     /**
      * Gets the number of linestrings in the collection.
      *
@@ -212,27 +210,39 @@ class MultiLinestring extends GeometryCollection
     {
         return $this->getNumGeometries();
     }
-    
-    
+
+
+    /**
+     * @return  int
+     */
     public function getSHPBasetype()
     {
         return Shapefile::SHAPE_TYPE_POLYLINE;
     }
-    
-    
+
+
     /////////////////////////////// PROTECTED ///////////////////////////////
+    /**
+     * @return  string
+     */
     protected function getWKTBasetype()
     {
-        return static::WKT_BASETYPE;
+        return is_string(static::WKT_BASETYPE) ? static::WKT_BASETYPE : self::WKT_BASETYPE;
     }
-    
+
+    /**
+     * @return  string
+     */
     protected function getGeoJSONBasetype()
     {
-        return static::GEOJSON_BASETYPE;
+        return is_string(static::GEOJSON_BASETYPE) ? static::GEOJSON_BASETYPE : self::GEOJSON_BASETYPE;
     }
-    
+
+    /**
+     * @return  class-string<Linestring>
+     */
     protected function getCollectionClass()
     {
-        return __NAMESPACE__ . '\\' . static::COLLECTION_CLASS;
+        return Linestring::class;
     }
 }
