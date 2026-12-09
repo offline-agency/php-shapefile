@@ -1,24 +1,92 @@
 {
-    "name": "gasparesganga/php-shapefile",
-    "description": "PHP library to read and write ESRI Shapefiles, compatible with WKT and GeoJSON",
+    "name": "offline-agency/php-shapefile",
+    "description": "Framework-independent PHP library to read and write ESRI Shapefiles, compatible with WKT and GeoJSON. Maintained fork of gasparesganga/php-shapefile.",
     "type": "library",
-    "keywords": ["shapefile", "shape", "esri", "shp", "dbf", "wkt", "geojson"],
-    "homepage": "https://gasparesganga.com/labs/php-shapefile/",
+    "keywords": [
+        "shapefile",
+        "shape",
+        "esri",
+        "shp",
+        "dbf",
+        "wkt",
+        "geojson",
+        "gis"
+    ],
+    "homepage": "https://github.com/offline-agency/php-shapefile",
     "license": "MIT",
     "authors": [
         {
             "name": "Gaspare Sganga",
             "email": "contact@gasparesganga.com",
             "homepage": "https://gasparesganga.com/labs/php-shapefile/",
-            "role": "Developer"
+            "role": "Original author"
+        },
+        {
+            "name": "Offline Agency",
+            "homepage": "https://github.com/offline-agency",
+            "role": "Maintainer"
         }
     ],
+    "support": {
+        "issues": "https://github.com/offline-agency/php-shapefile/issues",
+        "source": "https://github.com/offline-agency/php-shapefile"
+    },
     "require": {
-        "php": ">=5.4.0"
+        "php": "^8.4",
+        "ext-iconv": "*"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.32",
+        "pestphp/pest": "^5.0",
+        "phpstan/phpstan": "^2.4"
+    },
+    "conflict": {
+        "gasparesganga/php-shapefile": "*"
     },
     "autoload": {
         "psr-4": {
             "Shapefile\\": "src/Shapefile/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Shapefile\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "pest --parallel",
+        "test:coverage": [
+            "pest --parallel --coverage --min=100 --coverage-clover=build/coverage.xml",
+            "@php tests/bin/check-coverage.php build/coverage.xml"
+        ],
+        "lint": "pint --test",
+        "format": "pint",
+        "analyse": "phpstan analyse --no-progress --memory-limit=1G",
+        "benchmark": "@php tests/Benchmark/run.php",
+        "examples": "tests/bin/run-examples.sh",
+        "check": [
+            "@composer validate --strict",
+            "@lint",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts-descriptions": {
+        "test": "Run the test suite in parallel (GDAL interop tests need GDAL_DOCKER_CONTAINER, GDAL_DOCKER_IMAGE or GDAL on PATH)",
+        "test:coverage": "Run the suite with coverage and fail unless every statement in src/ is covered",
+        "lint": "Check code style with Laravel Pint",
+        "format": "Fix code style with Laravel Pint",
+        "analyse": "Run PHPStan level 10",
+        "benchmark": "Measure read runtime and peak memory on deterministic datasets",
+        "examples": "Run the README examples in a clean Composer consumer",
+        "check": "Validate composer.json, lint, analyse and test"
     }
 }
