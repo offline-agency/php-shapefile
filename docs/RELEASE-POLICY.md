@@ -82,7 +82,8 @@ the pinned commit and a mock Releases API:
 1. Make the CI jobs required checks for `main`.
 2. If a ruleset protects `v*` tags, allow GitHub Actions to create them.
 3. In Settings → Pages, set the source to "GitHub Actions". The coverage badge reads the report this publishes.
-   GitHub Pages for a private repository requires a paid plan.
+   GitHub Pages for a private repository requires a paid plan. While the repository is private, CI skips the
+   "Deploy the coverage report" job; the coverage job still enforces 100% of `src/`.
 4. Submit the repository to Packagist. This requires a public repository, or Private Packagist.
 5. After the merge, create v1.0.0 as described above.
 
