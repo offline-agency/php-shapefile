@@ -1,4 +1,4 @@
-# PHP Shapefile for Offline Agency (offline-agency/php-shapefile)
+# PHP Shapefile
 
 [![CI status of offline-agency/php-shapefile](https://github.com/offline-agency/php-shapefile/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/offline-agency/php-shapefile/actions/workflows/ci.yml?query=branch%3Amain)
 [![Line coverage of offline-agency/php-shapefile](https://img.shields.io/endpoint?url=https%3A%2F%2Foffline-agency.github.io%2Fphp-shapefile%2Fcoverage%2Fbadge.json)](https://offline-agency.github.io/php-shapefile/coverage/)
@@ -10,10 +10,7 @@ Status links without images: [CI runs on the main branch](https://github.com/off
 [package page on Packagist](https://packagist.org/packages/offline-agency/php-shapefile) ·
 [MIT license text](LICENSE).
 
-> **Release status.** No Offline Agency release has been published yet. The first release will be **1.0.0**.
-> Until it is published, the CI, coverage and version badges have no data ("no status", "invalid" or "not
-> found" is expected). Offline Agency versions start at 1.0.0 and do not continue the upstream numbering
-> (upstream ended at 3.4.1).
+> Offline Agency versions start at **1.0.0**. See the [release policy](docs/RELEASE-POLICY.md) for the first tag and subsequent releases.
 
 A PHP library to read and write ESRI Shapefiles (SHP, SHX, DBF, DBT, PRJ, CPG), with WKT and GeoJSON input and
 output. It is a maintained fork of [gasparesganga/php-shapefile](https://github.com/gasparesganga/php-shapefile)
@@ -35,13 +32,26 @@ The only runtime requirement besides PHP is the `iconv` extension (enabled in st
 
 Prerequisites: PHP 8.4 or later with `iconv`, and [Composer](https://getcomposer.org/) 2.
 
+Once the first stable release is available on Packagist, install the 1.x series:
+
 ```shell
-composer require offline-agency/php-shapefile
+composer require offline-agency/php-shapefile:^1.0
+```
+
+To try the development branch in a separate Composer project before publication, use a GitHub account with read access:
+
+```shell
+composer config repositories.php-shapefile vcs https://github.com/offline-agency/php-shapefile
+composer require offline-agency/php-shapefile:dev-main
 ```
 
 Expected result: Composer installs `offline-agency/php-shapefile` and registers the `Shapefile\` namespace in
 `vendor/autoload.php`. If your project requires `gasparesganga/php-shapefile`, Composer stops with a conflict:
 see [Migrating from gasparesganga/php-shapefile](#migrating-from-gasparesgangaphp-shapefile).
+
+## Documentation
+
+Use the [documentation index](docs/README.md) to find the reading and writing examples, data contract, migration guide and release instructions.
 
 ## Examples
 
@@ -194,7 +204,7 @@ the covered and total statements reported by Clover, and fails if they differ.
 
 ## Release policy
 
-Releases are automatic. [The release policy](docs/RELEASE-POLICY.md) explains how versions are computed from
+A maintainer creates the first stable release. CI handles subsequent releases. [The release policy](docs/RELEASE-POLICY.md) explains how versions are computed from
 Conventional Commits, when the release job runs, and how the first release 1.0.0 is created.
 
 ## License and credits
