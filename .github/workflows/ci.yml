@@ -195,10 +195,11 @@ jobs:
       group: conventional-release-${{ github.repository }}
       cancel-in-progress: false
     steps:
-      # Offline Agency versions start at v1.0.0, created once by hand (docs/RELEASE-POLICY.md).
-      # Until a v1.0.0 or later tag exists the action is not run: from no tags at all it
-      # would publish v0.1.0. Upstream tags (v3.4.1 and older) are never pushed here.
-      - name: Wait for the manual v1.0.0 tag
+      # Offline Agency versions start at v1.0.0. With no tag at all the action would publish
+      # v0.1.0, so the first release is published here: an annotated v1.0.0 tag on this exact
+      # commit and a GitHub Release with generated notes. From then on the action computes every
+      # version. Upstream tags (v3.4.1 and older) are never pushed here.
+      - name: Publish the first release v1.0.0
         id: bootstrap
         env:
           GH_TOKEN: ${{ github.token }}
@@ -206,12 +207,22 @@ jobs:
           tags=$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/v" --paginate --jq '.[].ref')
           if grep -Eq '^refs/tags/v[1-9][0-9]*\.[0-9]+\.[0-9]+$' <<< "$tags"; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            message="No v1.0.0 or later tag yet: create the first release v1.0.0 by hand (docs/RELEASE-POLICY.md)."
-            echo "::notice::${message}"
-            printf '### Conventional release\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
-            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+          head=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${GITHUB_REF_NAME}" --jq '.object.sha')
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            message="${GITHUB_REF_NAME} moved to ${head}: v1.0.0 is left to the run for that commit."
+          else
+            tag_sha=$(gh api "repos/${GITHUB_REPOSITORY}/git/tags" -f tag=v1.0.0 -f message="Release v1.0.0" \
+              -f object="$GITHUB_SHA" -f type=commit --jq '.sha')
+            gh api "repos/${GITHUB_REPOSITORY}/git/refs" -f ref=refs/tags/v1.0.0 -f sha="$tag_sha" > /dev/null
+            gh release create v1.0.0 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --latest --title v1.0.0
+            echo "tag=v1.0.0" >> "$GITHUB_OUTPUT"
+            message="Published the first release v1.0.0 on ${GITHUB_SHA}."
+          fi
+          echo "::notice::${message}"
+          printf '### Conventional release\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
       - id: release
         if: steps.bootstrap.outputs.ready == 'true'
         # offline-agency/conventional-release-action v1.0.0

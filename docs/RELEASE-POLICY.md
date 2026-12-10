@@ -44,25 +44,16 @@ upstream numbering, which ended at 3.4.1.
 - Because of this, Packagist sees only Offline Agency tags.
 
 The action computes versions from the stable tags it finds on `origin`. With no tag at all, it would start from
-0.0.0 and publish **v0.1.0**. For this reason:
+0.0.0 and publish **v0.1.0**. For this reason the `release` job publishes the first release itself:
 
-1. The `release` job first checks whether a `v1.0.0` or later tag exists. Until one does, it does not run the
-   action. Instead it prints a notice in the job summary: "No v1.0.0 or later tag yet: create the first release
-   v1.0.0 by hand".
-2. After the fork pull request is squash-merged into `main` and its CI is green, the maintainer creates the
-   first release once. Replace `<merge commit SHA>` with the commit `main` points to:
-
-   ```shell
-   git fetch origin main
-   git tag -a v1.0.0 <merge commit SHA> -m "Release v1.0.0"
-   git push origin refs/tags/v1.0.0
-   gh release create v1.0.0 -R offline-agency/php-shapefile --verify-tag --generate-notes --latest
-   ```
-
-   Expected result: `v1.0.0` points to the merge commit, and a GitHub Release `v1.0.0` exists. Rerunning the
-   `release` job on that commit reports `manual-tag`, and nothing changes.
-3. From then on, releases are automatic. The next `fix:` publishes v1.0.1, a `feat:` v1.1.0, and a breaking
-   change v2.0.0.
+1. Its first step checks whether a `v1.0.0` or later tag exists. If none does, and `main` still points to the
+   commit under test, it creates an annotated `v1.0.0` tag on that exact commit and a GitHub Release `v1.0.0`
+   with generated notes, then skips the action for that run. If `main` has already moved on, it leaves v1.0.0
+   to the run for the newer commit.
+2. Rerunning the `release` job on that commit, or any later run, finds `v1.0.0` and runs the action, which
+   reports `manual-tag` on the tagged commit and changes nothing.
+3. From then on the action publishes every release. The next `fix:` publishes v1.0.1, a `feat:` v1.1.0, and a
+   breaking change v2.0.0.
 
 All of these steps were rehearsed against a local copy without the upstream tags, using the action's scripts at
 the pinned commit and a mock Releases API:
@@ -70,7 +61,7 @@ the pinned commit and a mock Releases API:
 | Step | Result |
 | --- | --- |
 | merge without any tag (what the action would do) | v0.1.0, which is why the job stops first |
-| rerun after the manual v1.0.0 | `manual-tag` |
+| rerun after v1.0.0 | `manual-tag` |
 | `docs:` | `no-release` |
 | `fix:` | v1.0.1 |
 | `feat:` | v1.1.0 |
@@ -85,7 +76,7 @@ the pinned commit and a mock Releases API:
    GitHub Pages for a private repository requires a paid plan. While the repository is private, CI skips the
    "Deploy the coverage report" job; the coverage job still enforces 100% of `src/`.
 4. Submit the repository to Packagist. This requires a public repository, or Private Packagist.
-5. After the merge, create v1.0.0 as described above.
+5. After the merge, CI publishes v1.0.0 as described above.
 
 ## Reruns and edge cases
 

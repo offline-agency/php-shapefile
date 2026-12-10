@@ -3,12 +3,12 @@
 [![CI status of offline-agency/php-shapefile](https://github.com/offline-agency/php-shapefile/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/offline-agency/php-shapefile/actions/workflows/ci.yml?query=branch%3Amain)
 [![Line coverage of offline-agency/php-shapefile](https://img.shields.io/endpoint?url=https%3A%2F%2Foffline-agency.github.io%2Fphp-shapefile%2Fcoverage%2Fbadge.json)](https://offline-agency.github.io/php-shapefile/coverage/)
 [![Latest stable version of offline-agency/php-shapefile on Packagist](https://img.shields.io/packagist/v/offline-agency/php-shapefile)](https://packagist.org/packages/offline-agency/php-shapefile)
-[![License of offline-agency/php-shapefile: MIT](https://img.shields.io/github/license/offline-agency/php-shapefile)](LICENSE)
+[![License of offline-agency/php-shapefile: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/offline-agency/php-shapefile/blob/main/LICENSE)
 
 Status links without images: [CI runs on the main branch](https://github.com/offline-agency/php-shapefile/actions/workflows/ci.yml?query=branch%3Amain) ·
 [coverage report of the main branch](https://offline-agency.github.io/php-shapefile/coverage/) ·
 [package page on Packagist](https://packagist.org/packages/offline-agency/php-shapefile) ·
-[MIT license text](LICENSE).
+[MIT license text](https://github.com/offline-agency/php-shapefile/blob/main/LICENSE).
 
 > Offline Agency versions start at **1.0.0**. See the [release policy](docs/RELEASE-POLICY.md) for the first tag and subsequent releases.
 
@@ -204,11 +204,11 @@ the covered and total statements reported by Clover, and fails if they differ.
 
 ## Release policy
 
-A maintainer creates the first stable release. CI handles subsequent releases. [The release policy](docs/RELEASE-POLICY.md) explains how versions are computed from
+CI publishes every release, starting with 1.0.0. [The release policy](docs/RELEASE-POLICY.md) explains how versions are computed from
 Conventional Commits, when the release job runs, and how the first release 1.0.0 is created.
 
 ## License and credits
 
-[MIT](LICENSE). Copyright Gaspare Sganga (original author, 2014–2023) and Offline Agency (fork maintainer, 2026).
+[MIT](https://github.com/offline-agency/php-shapefile/blob/main/LICENSE). Copyright Gaspare Sganga (original author, 2014–2023) and Offline Agency (fork maintainer, 2026).
 The fork keeps the upstream history. [Fork notes](docs/FORK.md) record the fork point and the
 differences.
